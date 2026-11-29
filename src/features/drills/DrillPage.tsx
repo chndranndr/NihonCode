@@ -3,7 +3,13 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { DrillSession, type SessionItem, type SessionResult } from "../../components/DrillSession";
 import { type Pools, vocabReadingsByPrompt } from "../../components/pools";
 import { useLevel } from "../../components/level";
-import { PoolMatrix } from "../../components/PoolMatrix";
+import { PoolMatrix, type PoolReference } from "../../components/PoolMatrix";
+import {
+  dateExample,
+  dateReference,
+  numberExample,
+  numberReference,
+} from "../../domain/readingReference";
 import { makeNumberQuestionInRange } from "../../domain/numbers";
 import { makeFullDate, WEEKDAYS } from "../../domain/dates";
 import { isStrongScore, perfectDrillBonus, XP } from "../../domain/progress";
@@ -15,9 +21,10 @@ import {
   type AttemptKind,
 } from "../../storage/progressRepo";
 import { loadLevelData } from "../../content/loaders";
-import type { VocabItem } from "../../content/models";
+import type { KanjiItem, VocabItem } from "../../content/models";
 
 import { kanaToRomaji } from "../../domain/romaji";
+import { orderKanjiForMap } from "../../domain/kanjiOrder";
 import {
   ADJ_FORM_LABELS,
   ADJ_FORMS,
@@ -69,7 +76,10 @@ function shuffle<T>(items: T[]): T[] {
   return out;
 }
 
+export type KanaScript = "both" | "hiragana" | "katakana";
+
 export interface DrillOptions {
+  kanaScript: KanaScript;
   direction: "jp2num" | "num2jp" | "jp2en" | "en2jp";
   dateMode: "weekdays" | "full";
   yearMin: number;
@@ -84,6 +94,7 @@ export interface DrillOptions {
 }
 
 export const DEFAULT_OPTIONS: DrillOptions = {
+  kanaScript: "both",
   direction: "jp2num",
   dateMode: "weekdays",
   yearMin: 2020,
@@ -109,51 +120,67 @@ const NUMBER_PRESETS = [
  */
 const GENERATED_COUNT = 50;
 
+/** Kanji items in the order given (the setup matrix passes map order). */
+export function kanjiItems(kanji: KanjiItem[]): SessionItem[] {
+  return kanji.map((k) => {
+    // Readings display as one string ("ここのつ / キュウ ク"); the gate
+    // guarantees answers are atomic marker-free kana, so transliterate
+    // those — learners type romaji, grading is normalized.
+    const romaji = k.answers.map((a) => kanaToRomaji(a)).filter((r): r is string => r !== null);
+    return {
+      id: k.id,
+      prompt: k.char,
+      accepted: [...k.answers, ...romaji],
+      ask: "reading in kana or romaji",
+      reveal: {
+        scripts: [k.char, k.reading],
+        meaning: k.meaning,
+        group: `kanji ${k.level}`,
+      },
+      speakText: k.char,
+    };
+  });
+}
+
+/** Vocab items in pool order (the setup matrix shows them unshuffled). */
+export function vocabItems(vocab: VocabItem[]): SessionItem[] {
+  const readings = vocabReadingsByPrompt(vocab);
+  return vocab.map((v) => ({
+    id: v.id,
+    prompt: v.kanji,
+    accepted: readings.get(v.kanji) ?? [v.romaji],
+    ask: "reading in romaji",
+    reveal: {
+      scripts: [v.kanji, v.kana],
+      meaning: v.meaning,
+      group: `vocab ${v.level}`,
+    },
+    speakText: v.kana,
+  }));
+}
+
+/** Kana items for the chosen script, in the pool's gojūon order. */
+export function kanaItems(pools: Pools, script: KanaScript): SessionItem[] {
+  return pools.kana
+    .filter((k) => script === "both" || k.table === script)
+    .map((k) => ({
+      id: k.id,
+      prompt: k.char,
+      accepted: [k.romaji],
+      ask: "romaji reading",
+      reveal: { scripts: [k.char], meaning: k.romaji, group: k.table },
+      speakText: k.char,
+    }));
+}
+
 export function buildItems(mode: string, pools: Pools, options: DrillOptions): SessionItem[] {
   switch (mode) {
     case "kana":
-      return shuffle(pools.kana).map((k) => ({
-        id: k.id,
-        prompt: k.char,
-        accepted: [k.romaji],
-        ask: "romaji reading",
-        reveal: { scripts: [k.char], meaning: k.romaji, group: k.table },
-        speakText: k.char,
-      }));
+      return shuffle(kanaItems(pools, options.kanaScript));
     case "kanji":
-      return shuffle(pools.kanji).map((k) => {
-        // Readings display as one string ("ここのつ / キュウ ク"); the gate
-        // guarantees answers are atomic marker-free kana, so transliterate
-        // those — learners type romaji, grading is normalized.
-        const romaji = k.answers.map((a) => kanaToRomaji(a)).filter((r): r is string => r !== null);
-        return {
-          id: k.id,
-          prompt: k.char,
-          accepted: [...k.answers, ...romaji],
-          ask: "reading in kana or romaji",
-          reveal: {
-            scripts: [k.char, k.reading],
-            meaning: k.meaning,
-            group: `kanji ${k.level}`,
-          },
-          speakText: k.char,
-        };
-      });
-    case "vocab": {
-      const readings = vocabReadingsByPrompt(pools.vocab);
-      return shuffle(pools.vocab).map((v) => ({
-        id: v.id,
-        prompt: v.kanji,
-        accepted: readings.get(v.kanji) ?? [v.romaji],
-        ask: "reading in romaji",
-        reveal: {
-          scripts: [v.kanji, v.kana],
-          meaning: v.meaning,
-          group: `vocab ${v.level}`,
-        },
-        speakText: v.kana,
-      }));
-    }
+      return shuffle(kanjiItems(pools.kanji));
+    case "vocab":
+      return shuffle(vocabItems(pools.vocab));
     case "numbers": {
       // PRD 10.7: Japanese -> Number answers numerically; Number -> Japanese
       // answers in romaji.
@@ -291,6 +318,33 @@ export function DrillPage() {
     [mode, effectivePools, options],
   );
   const selectable = all;
+  // The setup matrix reads in study order (gojūon / kanji-map / pool order;
+  // conjugation is built in pool order already). Sessions still shuffle.
+  // Numbers and dates are generated per start, so the setup shows the
+  // reading blocks they are built from plus one worked example instead.
+  const { rangeMin, rangeMax, dateMode, yearMin, yearMax } = options;
+  const reference = useMemo((): PoolReference | undefined => {
+    if (mode === "numbers") {
+      return {
+        groups: numberReference(Math.max(rangeMin, rangeMax)),
+        example: numberExample(makeNumberQuestionInRange(rangeMin, rangeMax).value),
+      };
+    }
+    if (mode === "dates") {
+      return dateMode === "weekdays"
+        ? { groups: dateReference("weekdays") }
+        : { groups: dateReference("full"), example: dateExample(makeFullDate(yearMin, yearMax)) };
+    }
+    return undefined;
+  }, [mode, rangeMin, rangeMax, dateMode, yearMin, yearMax]);
+
+  const matrixItems = useMemo(() => {
+    if (!effectivePools) return all;
+    if (mode === "kana") return kanaItems(effectivePools, options.kanaScript);
+    if (mode === "kanji") return kanjiItems(orderKanjiForMap(effectivePools.kanji));
+    if (mode === "vocab") return vocabItems(effectivePools.vocab);
+    return all;
+  }, [mode, effectivePools, options.kanaScript, all]);
 
   function start(): void {
     // Generated modes rebuild their pool per start so a retry reshuffles into
@@ -450,6 +504,24 @@ export function DrillPage() {
       </div>
 
       <div className="toolbar">
+        {mode === "kana" && (
+          <div className="field" role="group" aria-label="script">
+            <span>Script</span>
+            <div className="segmented">
+              {(["hiragana", "katakana", "both"] as const).map((script) => (
+                <button
+                  key={script}
+                  type="button"
+                  aria-pressed={options.kanaScript === script}
+                  onClick={() => setOptions({ ...options, kanaScript: script })}
+                >
+                  {script.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {mode === "numbers" && (
           <>
             <div className="field" role="group" aria-label="direction">
@@ -697,7 +769,7 @@ export function DrillPage() {
         </button>
       </div>
 
-      <PoolMatrix mode={mode} items={all} />
+      <PoolMatrix mode={mode} items={matrixItems} reference={reference} />
     </div>
   );
 }

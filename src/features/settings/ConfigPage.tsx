@@ -249,7 +249,6 @@ export function ConfigPage() {
                 <li key={s.name}>
                   <span>{s.name}</span>
                   <span className="micro-label">{s.origin}</span>
-
                 </li>
               ))}
             </ul>

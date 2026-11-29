@@ -71,6 +71,14 @@ describe("kana, kanji, vocab builders grade real content (real clean-pool data)"
     }
   });
 
+  it("kana script option narrows the pool to one table", () => {
+    for (const script of ["hiragana", "katakana"] as const) {
+      const items = buildItems("kana", pools, { ...DEFAULT_OPTIONS, kanaScript: script });
+      expect(items).toHaveLength(46);
+      expect(items.every((i) => i.id.startsWith(`kana:${script}:`))).toBe(true);
+    }
+  });
+
   it("kanji answers carry no dictionary markers (Problem D guard)", () => {
     const items = buildItems("kanji", pools, DEFAULT_OPTIONS);
     expect(items).toHaveLength(80);

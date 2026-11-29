@@ -7,13 +7,13 @@
 import { numberToJapanese } from "./numbers";
 
 export const WEEKDAYS = [
-  { jp: "月曜日", en: "Monday", romaji: "getsuyoubi" },
-  { jp: "火曜日", en: "Tuesday", romaji: "kayoubi" },
-  { jp: "水曜日", en: "Wednesday", romaji: "suiyoubi" },
-  { jp: "木曜日", en: "Thursday", romaji: "mokuyoubi" },
-  { jp: "金曜日", en: "Friday", romaji: "kinyoubi" },
-  { jp: "土曜日", en: "Saturday", romaji: "doyoubi" },
-  { jp: "日曜日", en: "Sunday", romaji: "nichiyoubi" },
+  { jp: "月曜日", kana: "げつようび", en: "Monday", romaji: "getsuyoubi" },
+  { jp: "火曜日", kana: "かようび", en: "Tuesday", romaji: "kayoubi" },
+  { jp: "水曜日", kana: "すいようび", en: "Wednesday", romaji: "suiyoubi" },
+  { jp: "木曜日", kana: "もくようび", en: "Thursday", romaji: "mokuyoubi" },
+  { jp: "金曜日", kana: "きんようび", en: "Friday", romaji: "kinyoubi" },
+  { jp: "土曜日", kana: "どようび", en: "Saturday", romaji: "doyoubi" },
+  { jp: "日曜日", kana: "にちようび", en: "Sunday", romaji: "nichiyoubi" },
 ] as const;
 
 const DAY_READINGS: Record<number, string> = {

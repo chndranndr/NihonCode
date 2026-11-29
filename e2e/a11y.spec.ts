@@ -633,16 +633,18 @@ test("control edges meet 3:1 in both themes", async ({ page }) => {
     else await page.getByRole("button", { name: "DARK", exact: true }).click();
     await expect(page.locator("html")).toHaveClass(new RegExp(`theme-${theme}`));
 
-    await page.goto("/learn/drill/kana");
+    // Kana shows its whole pool without search; vocab keeps the search box.
+    await page.goto("/learn/drill/vocab");
+    await page.getByText(/^Browse \d+ items$/).click();
     await page.waitForTimeout(300);
     expect(await measure('input[type="search"]'), `${theme} pool search`).toBeGreaterThanOrEqual(3);
 
     await page.goto("/");
-    await page.locator(".heat-cell").first().waitFor();
+    // Wait on the cell that gets measured: the calendar opens with hidden
+    // padding cells on some weekdays, so `.heat-cell` alone is date-dependent.
+    const dayCell = ".heat-cell:not(.padding):not(.future)";
+    await page.locator(dayCell).first().waitFor();
     await page.waitForTimeout(300);
-    expect(
-      await measure(".heat-cell:not(.padding):not(.future)"),
-      `${theme} heat cell`,
-    ).toBeGreaterThanOrEqual(3);
+    expect(await measure(dayCell), `${theme} heat cell`).toBeGreaterThanOrEqual(3);
   }
 });
