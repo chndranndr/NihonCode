@@ -61,3 +61,61 @@ describe("DrillSession reveal", () => {
     expect(field.getAttribute("placeholder")).toBe("e.g. Monday, March 3, 2025");
   });
 });
+
+describe("DrillSession multiple choice", () => {
+  const choiceItem: SessionItem = {
+    id: "vocab:n5:犬|いぬ:meaning",
+    prompt: "犬",
+    subprompt: "いぬ",
+    accepted: ["dog"],
+    ask: "meaning",
+    choices: ["cat", "dog", "book", "water"],
+    reveal: { scripts: ["犬", "いぬ"], meaning: "dog", group: "vocab n5" },
+    speakText: "いぬ",
+  };
+
+  function renderChoices(onFinish: (r: unknown) => void = () => {}) {
+    render(
+      <DrillSession
+        title="Vocabulary"
+        items={[choiceItem]}
+        onFinish={onFinish}
+        onAbort={() => {}}
+      />,
+    );
+  }
+
+  it("offers buttons instead of a text field", () => {
+    renderChoices();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    const group = screen.getByRole("group", { name: "answer choices" });
+    expect(group.querySelectorAll("button")).toHaveLength(4);
+  });
+
+  it("grades a click on the right meaning as correct", () => {
+    renderChoices();
+    fireEvent.click(screen.getByRole("button", { name: /dog/ }));
+    expect(screen.getByTestId("reveal").classList.contains("ok")).toBe(true);
+  });
+
+  it("echoes a wrong pick without the accepted line", () => {
+    renderChoices();
+    fireEvent.click(screen.getByRole("button", { name: /cat/ }));
+    const reveal = screen.getByTestId("reveal");
+    expect(reveal.classList.contains("miss")).toBe(true);
+    expect(screen.getByTestId("reveal-typed").textContent).toBe("you chose: cat");
+    expect(reveal.textContent).not.toContain("accepted:");
+    expect(reveal.textContent).toContain("dog");
+  });
+
+  it("picks by number key and records the pick", () => {
+    let finished: { records: Array<{ id: string; correct: boolean }> } | null = null;
+    renderChoices((r) => {
+      finished = r as typeof finished;
+    });
+    fireEvent.keyDown(screen.getByTestId("session"), { key: "2" });
+    expect(screen.getByTestId("reveal").classList.contains("ok")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "FINISH" }));
+    expect(finished!.records).toEqual([{ id: choiceItem.id, correct: true, rating: undefined }]);
+  });
+});

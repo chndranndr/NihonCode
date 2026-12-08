@@ -1,6 +1,7 @@
 /**
  * Shared drill session engine (docs/decisions.md): one item at a
- * time, typed input, Enter submits, Enter advances, Esc aborts with confirm,
+ * time, typed input (or numbered choices for meaning items: keys 1..n pick),
+ * Enter submits, Enter advances, Esc aborts with confirm,
  * reveal flip teaches every script/meaning/speaker and, on a miss, every
  * accepted reading plus group/category. Consumed by features/drills and
  * features/review (features must not import across each other, so the engine
@@ -45,6 +46,11 @@ export interface SessionItem {
   subprompt?: string;
   /** Hint the learner can reveal on demand (PRD 10.9 word-type hint). */
   hint?: string;
+  /**
+   * Multiple choice instead of typing (PRD 10.5 meaning drill). Exactly one
+   * choice grades against `accepted`; keys 1..n pick a choice.
+   */
+  choices?: string[];
 }
 
 export interface SessionResult {
@@ -89,6 +95,7 @@ export function DrillSession({ title, items, onFinish, onAbort, rateCorrect = fa
   const [hintShown, setHintShown] = useState(false);
   const [results, setResults] = useState<Answered[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const firstChoiceRef = useRef<HTMLButtonElement>(null);
   const advanceRef = useRef<HTMLButtonElement>(null);
   const resumeRef = useRef<HTMLButtonElement>(null);
 
@@ -97,7 +104,7 @@ export function DrillSession({ title, items, onFinish, onAbort, rateCorrect = fa
   useEffect(() => {
     if (confirmAbort) return;
     if (answered) advanceRef.current?.focus();
-    else inputRef.current?.focus();
+    else (inputRef.current ?? firstChoiceRef.current)?.focus();
   }, [index, answered, confirmAbort]);
 
   useEffect(() => {
@@ -120,10 +127,10 @@ export function DrillSession({ title, items, onFinish, onAbort, rateCorrect = fa
     );
   }
 
-  function submit() {
+  function submit(submitted: string = input) {
     if (answered) return;
-    const correct = grade({ submitted: input, accepted: item.accepted });
-    const record: Answered = { item, submitted: input, correct };
+    const correct = grade({ submitted, accepted: item.accepted });
+    const record: Answered = { item, submitted, correct };
     setAnswered(record);
     setResults((prev) => [...prev, record]);
   }
@@ -163,11 +170,17 @@ export function DrillSession({ title, items, onFinish, onAbort, rateCorrect = fa
       rate(RATING_KEYS[event.key]);
       return;
     }
+    const choiceIndex = Number(event.key) - 1;
+    if (!answered && item.choices && Number.isInteger(choiceIndex) && item.choices[choiceIndex]) {
+      event.preventDefault();
+      submit(item.choices[choiceIndex]);
+      return;
+    }
     if (event.key === "Enter") {
       if (event.target instanceof Element && event.target.closest("button")) return;
       event.preventDefault();
-      if (!answered) submit();
-      else advance();
+      if (answered) advance();
+      else if (!item.choices) submit();
     }
     if (event.key === "Escape") {
       event.preventDefault();
@@ -237,13 +250,16 @@ export function DrillSession({ title, items, onFinish, onAbort, rateCorrect = fa
               <p className="reveal-accepted" data-testid="reveal-typed">
                 {answered.submitted.trim() ? (
                   <>
-                    you typed: <span lang="ja">{answered.submitted.trim()}</span>
+                    {item.choices ? "you chose" : "you typed"}:{" "}
+                    <span lang={item.choices ? undefined : "ja"}>{answered.submitted.trim()}</span>
                   </>
                 ) : (
                   "no answer typed"
                 )}
               </p>
-              <p className="reveal-accepted">accepted: {item.accepted.join(" / ")}</p>
+              {!item.choices && (
+                <p className="reveal-accepted">accepted: {item.accepted.join(" / ")}</p>
+              )}
             </>
           )}
           {needsRating ? (
@@ -267,6 +283,37 @@ export function DrillSession({ title, items, onFinish, onAbort, rateCorrect = fa
             </button>
           )}
         </div>
+      ) : item.choices ? (
+        <div className="choice-dock">
+          <p className="answer-label">
+            <span>Answer</span>
+            <span id="drill-answer-ask" className="answer-ask" data-testid="answer-ask">
+              {item.ask}
+            </span>
+          </p>
+          <div
+            className="drill-choices"
+            role="group"
+            aria-label="answer choices"
+            aria-describedby="drill-answer-ask"
+          >
+            {item.choices.map((choice, i) => (
+              <button
+                key={choice}
+                ref={i === 0 ? firstChoiceRef : undefined}
+                type="button"
+                className="drill-choice"
+                aria-keyshortcuts={String(i + 1)}
+                onClick={() => submit(choice)}
+              >
+                <span className="choice-key" aria-hidden="true">
+                  {i + 1}
+                </span>
+                {choice}
+              </button>
+            ))}
+          </div>
+        </div>
       ) : (
         <div className="input-dock">
           <p className="answer-label">
@@ -284,7 +331,7 @@ export function DrillSession({ title, items, onFinish, onAbort, rateCorrect = fa
             placeholder={item.example ? `e.g. ${item.example}` : "Enter to submit"}
             autoComplete="off"
           />
-          <button type="button" className="primary" onClick={submit}>
+          <button type="button" className="primary" onClick={() => submit()}>
             SUBMIT
           </button>
           {item.hint && (

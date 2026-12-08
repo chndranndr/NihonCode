@@ -2,6 +2,14 @@
 
 Append-only. Newest first. One entry per decision: what, why, where it binds.
 
+## 2026-12-08 — Vocabulary drill gains a Meaning mode (multiple choice)
+
+**Decision.** The owner asked for a vocabulary drill where the learner guesses the meaning. The vocab setup now has "Answer with: Reading | Meaning"; Reading stays the default and is unchanged. Meaning mode shows the written form (plus kana when it differs) and four English meanings to pick from, by click or keys 1–4. Distractors are drawn from the same level pool by `src/domain/meaningChoices.ts`, which rejects any candidate sharing the target's written form or reading, or sharing a gloss (split on `; , / :`, parentheticals dropped) with the target or another offered choice. Attempts record under `<vocabId>:meaning`, the same suffix pattern as conjugation's `<vocabId>:<form>`.
+
+**Why.** Typed English cannot be graded fairly against the curated `meaning` text ("eight: 8", "how many?,how old?", "number one; first; 1st, first place; best; most"): a correct answer like "best" would grade wrong unless the app parsed meanings into an answer list, which is fragile and would put grading in data parsing. Multiple choice tests recognition of the meaning with exact grading. A separate attempt id keeps a 25% guess floor out of reading accuracy and mastery. Drills never feed the SRS (PRD 10.11), so no card or Dexie change is needed; DB_VERSION stays 6 and no graded id changes.
+
+**Binds.** PRD.md 10.5 and 10.6 (owner-requested edit), src/domain/meaningChoices.ts (+ test), src/components/DrillSession.tsx (`SessionItem.choices`, choice dock, number keys), src/features/drills/DrillPage.tsx (`vocabAsk` option, `vocabMeaningItems`, regenerate on start), src/features/drills/buildItems.test.ts (every level: four distinct choices, exactly one grades correct), src/app/app.css (`.choice-dock`, `.drill-choice`).
+
 ## 2026-09-23 — Content repair authorized: truncated explanations and wrong-sense lessons rewritten
 
 **Decision.** The owner authorized authoring proper content instead of shipping truncated or wrong-sense material ("is it possible to write the proper explanations/examples" — yes; non-commercial project). This overturns the earlier data-recon stance of "attach verbatim from the source, never fabricate": (1) 119 explanations truncated mid-sentence by the source website are being rewritten into complete ones grounded in each question's key and passage; (2) 40 wrong-sense graded grammar lessons (18/13/9 for N3/N2/N1) are getting new examples and quizzes that teach the lesson's actual pattern, plus the 11 quiz stems missing their （　） blank; (3) the 4 explanations removed earlier for contradicting their own key (SecondCheckFixes) are authored instead of left empty. Lesson/quiz/question IDs are untouched — qhash derives from prompt+options+answer_index only — so no Dexie migration or rekey is needed, and graded flags/floors stay frozen.

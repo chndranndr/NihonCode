@@ -206,7 +206,11 @@ Requirements:
 
 - Vocabulary content is organized into categories.
 - User selects a category, previews entries, hears pronunciation, and starts a drill with configurable limit.
-- Drill answers are typed in romaji.
+- The setup offers two answer modes ("Answer with"):
+  - Reading (default): the learner sees the written form and types the reading in romaji.
+  - Meaning (owner decision 2026-12-08): the learner sees the written form plus its kana (when they differ) and picks the English meaning from four choices. Meanings are curated free text with mixed separators, so typed English cannot be graded fairly; choices replace typing in this mode only.
+- Meaning distractors come from the same level pool and must not be correct answers in disguise: no entry with the same written form or reading, and no meaning that shares a gloss with the target or with another offered choice (for example 七 "seven; 7" never shows 七つ "seven; 7" as a wrong option).
+- Meaning attempts are recorded under a separate item id (`<vocabId>:meaning`), so meaning recall never changes reading accuracy, mastery, or the practiced-word count. Like every drill, the meaning drill does not feed the SRS (10.11).
 
 Current content scope (generated-content inventory counts, nested category entries; not guaranteed unique pedagogical items):
 
@@ -223,7 +227,7 @@ Known data defect: the `romaji` field is unreliable. Of 7,938 entries, 7,293 sto
 Shared drill behavior for kana/kanji/vocab-based drills:
 
 - Present one item at a time.
-- Accept typed input.
+- Accept typed input; items may instead offer numbered choices (vocabulary meaning mode, 10.5), picked by click or keys 1–4.
 - Mark answer correct or wrong.
 - Reveal answer and meaning after each submission.
 - Provide pronunciation playback via speaker button.

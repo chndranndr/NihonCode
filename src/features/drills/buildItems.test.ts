@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { loadLevelData } from "../../content/loaders";
 import { poolsFromLevelData, type Pools } from "../../components/pools";
 import type { SessionItem } from "../../components/DrillSession";
+import { grade } from "../../domain/grading";
+import { MEANING_CHOICE_COUNT } from "../../domain/meaningChoices";
 import { DEFAULT_OPTIONS, buildItems, type DrillOptions } from "./DrillPage";
 
 // The answer cue is the only in-session statement of what to type, and the
@@ -48,6 +50,13 @@ function assertCueMatches(item: SessionItem): void {
       accepted.some((a) => LATIN.test(a)),
       where,
     ).toBe(true);
+  } else if (ask === "meaning") {
+    // Picked, not typed: exactly one offered choice may grade correct, or a
+    // right pick could grade WRONG (or two picks could both be right).
+    const choices = item.choices ?? [];
+    expect(choices.length, where).toBe(MEANING_CHOICE_COUNT);
+    expect(new Set(choices).size, where).toBe(choices.length);
+    expect(choices.filter((c) => grade({ submitted: c, accepted })).length, where).toBe(1);
   } else if (/romaji|English/.test(ask)) {
     expect(
       accepted.every((a) => LATIN.test(a)),
@@ -67,6 +76,7 @@ const cases: Array<[string, string, Partial<DrillOptions>]> = [
   ["kana", "kana", {}],
   ["kanji", "kanji", {}],
   ["vocab", "vocab", {}],
+  ["vocab meaning", "vocab", { vocabAsk: "meaning" }],
   ["numbers jp→num", "numbers", { direction: "jp2num" }],
   ["numbers num→jp", "numbers", { direction: "num2jp" }],
   ["weekdays jp→en", "dates", { direction: "jp2en", dateMode: "weekdays" }],
@@ -111,4 +121,19 @@ describe("vocab items that share a prompt accept the same readings", () => {
       else expect(accepted, `${level} ${item.prompt}`).toBe(seen);
     }
   });
+});
+
+describe("vocab meaning items", () => {
+  it.each(["n5", "n4", "n3", "n2", "n1"] as const)(
+    "%s: four distinct choices, one correct, ids separate from reading",
+    async (level) => {
+      const levelPools = poolsFromLevelData(await loadLevelData(level));
+      const items = buildItems("vocab", levelPools, { ...DEFAULT_OPTIONS, vocabAsk: "meaning" });
+      expect(items.length).toBe(levelPools.vocab.length);
+      for (const item of items) {
+        expect(item.id).toMatch(/:meaning$/);
+        assertCueMatches(item);
+      }
+    },
+  );
 });

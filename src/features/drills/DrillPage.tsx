@@ -38,6 +38,7 @@ import {
   type VerbForm,
 } from "../../domain/conjugation";
 import { countOf } from "../../domain/format";
+import { meaningChoices } from "../../domain/meaningChoices";
 
 const LIMITS = [10, 20, 50] as const;
 
@@ -78,8 +79,12 @@ function shuffle<T>(items: T[]): T[] {
 
 export type KanaScript = "both" | "hiragana" | "katakana";
 
+export type VocabAsk = "reading" | "meaning";
+
 export interface DrillOptions {
   kanaScript: KanaScript;
+  /** Vocabulary drill: type the reading, or pick the meaning (PRD 10.5). */
+  vocabAsk: VocabAsk;
   direction: "jp2num" | "num2jp" | "jp2en" | "en2jp";
   dateMode: "weekdays" | "full";
   yearMin: number;
@@ -95,6 +100,7 @@ export interface DrillOptions {
 
 export const DEFAULT_OPTIONS: DrillOptions = {
   kanaScript: "both",
+  vocabAsk: "reading",
   direction: "jp2num",
   dateMode: "weekdays",
   yearMin: 2020,
@@ -159,6 +165,33 @@ export function vocabItems(vocab: VocabItem[]): SessionItem[] {
   }));
 }
 
+/**
+ * Meaning items: the word (with its kana when the written form differs) and
+ * four meanings to pick from. Attempts record under `<vocabId>:meaning`, so
+ * meaning recall never mixes into reading accuracy (same pattern as the
+ * conjugation `<vocabId>:<form>` ids). Distractors come from the same pool.
+ */
+export function vocabMeaningItems(
+  vocab: VocabItem[],
+  random: () => number = Math.random,
+): SessionItem[] {
+  return vocab.map((v) => ({
+    id: `${v.id}:meaning`,
+    prompt: v.kanji,
+    ...(v.kana !== v.kanji ? { subprompt: v.kana } : {}),
+    accepted: [v.meaning],
+    ask: "meaning",
+    choices: meaningChoices(v, vocab, random),
+    reveal: {
+      scripts: v.kana !== v.kanji ? [v.kanji, v.kana] : [v.kanji],
+      meaning: v.meaning,
+      group: `vocab ${v.level}`,
+      romaji: v.romaji,
+    },
+    speakText: v.kana,
+  }));
+}
+
 /** Kana items for the chosen script, in the pool's gojūon order. */
 export function kanaItems(pools: Pools, script: KanaScript): SessionItem[] {
   return pools.kana
@@ -180,7 +213,9 @@ export function buildItems(mode: string, pools: Pools, options: DrillOptions): S
     case "kanji":
       return shuffle(kanjiItems(pools.kanji));
     case "vocab":
-      return shuffle(vocabItems(pools.vocab));
+      return shuffle(
+        options.vocabAsk === "meaning" ? vocabMeaningItems(pools.vocab) : vocabItems(pools.vocab),
+      );
     case "numbers": {
       // PRD 10.7: Japanese -> Number answers numerically; Number -> Japanese
       // answers in romaji.
@@ -349,12 +384,15 @@ export function DrillPage() {
   function start(): void {
     // Generated modes rebuild their pool per start so a retry reshuffles into
     // fresh questions, not the same 50 (PRD 10.6 retry-reshuffled); the
-    // conjugation word×form draw reslices the same way.
+    // conjugation word×form draw reslices the same way, and meaning items
+    // redraw their distractors.
     if (!effectivePools) return;
-    const pool =
-      mode === "numbers" || mode === "dates" || mode === "conjugation"
-        ? buildItems(mode, effectivePools, options)
-        : selectable;
+    const regenerate =
+      mode === "numbers" ||
+      mode === "dates" ||
+      mode === "conjugation" ||
+      (mode === "vocab" && options.vocabAsk === "meaning");
+    const pool = regenerate ? buildItems(mode, effectivePools, options) : selectable;
     const picked = limit === "all" ? pool : pool.slice(0, limit);
     begin(picked);
   }
@@ -516,6 +554,24 @@ export function DrillPage() {
                   onClick={() => setOptions({ ...options, kanaScript: script })}
                 >
                   {script.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {mode === "vocab" && (
+          <div className="field" role="group" aria-label="answer with">
+            <span>Answer with</span>
+            <div className="segmented">
+              {(["reading", "meaning"] as const).map((ask) => (
+                <button
+                  key={ask}
+                  type="button"
+                  aria-pressed={options.vocabAsk === ask}
+                  onClick={() => setOptions({ ...options, vocabAsk: ask })}
+                >
+                  {ask.toUpperCase()}
                 </button>
               ))}
             </div>

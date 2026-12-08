@@ -1644,6 +1644,46 @@ tbody tr:hover {
   min-height: 48px;
 }
 
+.choice-dock {
+  display: grid;
+  gap: 12px;
+  min-height: 220px;
+  align-content: start;
+}
+
+.drill-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .drill-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.drill-choice {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 15px;
+}
+
+.drill-choice:hover,
+.drill-choice:focus-visible {
+  border-color: var(--accent);
+}
+
+.choice-key {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--dim);
+}
+
 .session-hint {
   display: flex;
   justify-content: space-between;
@@ -2651,6 +2691,7 @@ input {
   }
 
   .input-dock,
+  .choice-dock,
   .reveal,
   .summary-actions {
     scroll-margin-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
