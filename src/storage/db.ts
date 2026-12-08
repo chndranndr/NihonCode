@@ -32,7 +32,16 @@ export interface ReviewLogRow {
 export interface DrillAttemptRow {
   id?: number;
   itemId: string;
-  kind: "kana" | "kanji" | "vocab" | "numbers" | "dates" | "conjugation" | "srs";
+  kind:
+    | "kana"
+    | "kanji"
+    | "vocab"
+    | "numbers"
+    | "dates"
+    | "conjugation"
+    | "srs"
+    /** Grammar practice over JLPT grammar questions (itemId is the question id). */
+    | "grammar";
   correct: boolean;
   ts: number;
 }

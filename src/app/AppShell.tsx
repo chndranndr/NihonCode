@@ -19,6 +19,7 @@ function titleForPath(pathname: string): string {
   if (path === "/learn") return "Learn";
   if (path.startsWith("/learn/drill/")) return "Drill";
   if (path.startsWith("/learn/grammar/")) return "Grammar lesson";
+  if (path === "/learn/grammar-practice") return "Grammar practice";
   if (path === "/learn/jlpt" || path.startsWith("/learn/jlpt/")) return "JLPT practice";
   if (path === "/stats") return "SRS statistics";
   if (path === "/learn/review") return "Review";

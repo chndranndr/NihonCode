@@ -34,7 +34,7 @@ const reviewLogRowSchema = z.object({
 const drillAttemptRowSchema = z.object({
   id: z.number().optional(),
   itemId: z.string(),
-  kind: z.enum(["kana", "kanji", "vocab", "numbers", "dates", "conjugation", "srs"]),
+  kind: z.enum(["kana", "kanji", "vocab", "numbers", "dates", "conjugation", "srs", "grammar"]),
   correct: z.boolean(),
   ts: z.number(),
 });

@@ -169,6 +169,30 @@ export async function loadJlptLevel(level: JlptLevel): Promise<JlptPool> {
   return pool;
 }
 
+// Grammar practice needs only the grammar file; loading the whole JLPT bundle
+// (reading and listening are the heavy files) on the Learn page would waste
+// bandwidth. Literal imports per level, as above.
+const JLPT_GRAMMAR_IMPORTS: Record<JlptLevel, () => Promise<{ default: unknown }>> = {
+  n5: () => import("../../data/clean/jlpt/n5/grammar.json"),
+  n4: () => import("../../data/clean/jlpt/n4/grammar.json"),
+  n3: () => import("../../data/clean/jlpt/n3/grammar.json"),
+  n2: () => import("../../data/clean/jlpt/n2/grammar.json"),
+  n1: () => import("../../data/clean/jlpt/n1/grammar.json"),
+};
+
+const jlptGrammarCache = new Map<JlptLevel, GateResult<JlptSet>>();
+
+/** One level's gated JLPT grammar sets only (grammar practice, PRD 10.10). */
+export async function loadJlptGrammar(level: JlptLevel): Promise<GateResult<JlptSet>> {
+  if (!ENABLED_LEVELS.includes(level)) throw new LevelUnavailableError(level);
+  const cached = jlptCache.get(level)?.grammar ?? jlptGrammarCache.get(level);
+  if (cached) return cached;
+  const [gate, mod] = await Promise.all([loadGate(), JLPT_GRAMMAR_IMPORTS[level]()]);
+  const result = gate.validateJlpt(mod.default, level, "grammar");
+  jlptGrammarCache.set(level, result);
+  return result;
+}
+
 let practiceCoreCache: PracticeCoreIndex | null = null;
 
 /**

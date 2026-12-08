@@ -20,6 +20,7 @@ const routeImports = {
   progress: () => import("../features/progress/ProgressPage"),
   drill: () => import("../features/drills/DrillPage"),
   grammar: () => import("../features/grammar/GrammarLessonPage"),
+  grammarPractice: () => import("../features/grammar/GrammarPracticePage"),
   review: () => import("../features/review/ReviewPage"),
   jlpt: () => import("../features/jlpt/JlptPage"),
   jlptRun: () => import("../features/jlpt/JlptRunPage"),
@@ -31,6 +32,9 @@ const ProgressPage = lazy(() => routeImports.progress().then((m) => ({ default: 
 const DrillPage = lazy(() => routeImports.drill().then((m) => ({ default: m.DrillPage })));
 const GrammarLessonPage = lazy(() =>
   routeImports.grammar().then((m) => ({ default: m.GrammarLessonPage })),
+);
+const GrammarPracticePage = lazy(() =>
+  routeImports.grammarPractice().then((m) => ({ default: m.GrammarPracticePage })),
 );
 const ReviewPage = lazy(() => routeImports.review().then((m) => ({ default: m.ReviewPage })));
 const JlptPage = lazy(() => routeImports.jlpt().then((m) => ({ default: m.JlptPage })));
@@ -67,6 +71,7 @@ function RoutedContent() {
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/drill/:mode" element={<DrillPage />} />
           <Route path="/learn/grammar/:lessonId" element={<GrammarLessonPage />} />
+          <Route path="/learn/grammar-practice" element={<GrammarPracticePage />} />
           <Route path="/learn/jlpt" element={<JlptPage />} />
           <Route path="/learn/jlpt/:category" element={<JlptPage />} />
           <Route path="/stats" element={<SrsStatsPage />} />

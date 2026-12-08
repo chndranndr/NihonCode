@@ -2,6 +2,16 @@
 
 Append-only. Newest first. One entry per decision: what, why, where it binds.
 
+## 2026-12-08 — Grammar practice sessions from the JLPT grammar pool
+
+**Decision.** The owner asked for engaging grammar practice (progress, sentence building, fill in the blank, JLPT-like) and chose to source questions from the JLPT grammar pool, placed on the Grammar side of Learn, with the JLPT menu left untouched. `/learn/grammar-practice` runs 10-question sessions for the active level: fill-the-blank, build-the-sentence, and pick-the-★. Misses return once at the end; first-try answers are scored and recorded as attempts with kind `grammar` keyed by JLPT question id. Mastery per question is accuracy ≥ 80%, shown as "mastered of total" on the Learn grammar panel and the practice screen. No lesson-path map: guided curriculum maps remain a binding non-goal (PRD §3).
+
+**Why sentence building comes from ★ questions.** The ★ questions already carry four curated pieces and, for most N3/N2/N1 items, the full answered sentence. `src/domain/grammarPractice.ts` accepts an order only if exactly one permutation rebuilds the answered sentence and its ★ piece equals the exam key, so a derived order never contradicts curated content and no tokenizer or hand-chunking is needed. Measured over the shipped pool: 86 provable orders (N4 10, N3 23, N2 9, N1 44); the rest, including all 20 N5 ★ questions (no answered sentence), keep the exam's pick-the-★ format. Usable items per level: N5 234, N4 292, N3 245, N2 222, N1 222.
+
+**Trade-offs.** JLPT questions are not tagged to grammar lessons, so progress is per level, not per lesson. Practicing on the JLPT pool means the JLPT sets are no longer unseen when taken as tests. `loadJlptGrammar` loads only the grammar file so Learn does not pull reading/listening data. No Dexie schema change: `kind` is an indexed string; the type union and the backup schema gain `grammar`.
+
+**Binds.** PRD.md 10.10 (owner-requested edit), src/domain/grammarPractice.ts (+ test), src/features/grammar/GrammarPracticePage.tsx, src/features/grammar/practicePool.test.ts, src/features/learn/LearnPage.tsx, src/content/loaders.ts (`loadJlptGrammar`), src/storage/db.ts + backup.ts (`grammar` attempt kind), src/app/App.tsx + AppShell.tsx (route, title), src/app/app.css (`.gp-*`, `.grammar-practice-*`).
+
 ## 2026-12-08 — Vocabulary drill gains a Meaning mode (multiple choice)
 
 **Decision.** The owner asked for a vocabulary drill where the learner guesses the meaning. The vocab setup now has "Answer with: Reading | Meaning"; Reading stays the default and is unchanged. Meaning mode shows the written form (plus kana when it differs) and four English meanings to pick from, by click or keys 1–4. Distractors are drawn from the same level pool by `src/domain/meaningChoices.ts`, which rejects any candidate sharing the target's written form or reading, or sharing a gloss (split on `; , / :`, parentheticals dropped) with the target or another offered choice. Attempts record under `<vocabId>:meaning`, the same suffix pattern as conjugation's `<vocabId>:<form>`.

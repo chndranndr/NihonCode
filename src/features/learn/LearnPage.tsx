@@ -5,7 +5,9 @@ import { useLevel } from "../../components/level";
 import { srsPoolIds } from "../../components/pools";
 import { dueCount } from "../../storage/srsRepo";
 import { db } from "../../storage/db";
-import { ENABLED_LEVELS } from "../../content/loaders";
+import { ENABLED_LEVELS, loadJlptGrammar } from "../../content/loaders";
+import { isMastered, practiceItems } from "../../domain/grammarPractice";
+import { masteryByItems } from "../../storage/progressRepo";
 import type { JlptLevel } from "../../content/ids";
 import { countOf } from "../../domain/format";
 
@@ -22,6 +24,31 @@ export function LearnPage() {
   const { pools, level, setLevel } = useLevel();
   const [due, setDue] = useState<number | null>(null);
   const [completed, setCompleted] = useState<Set<string>>(new Set());
+  const [practiceState, setPractice] = useState<{
+    level: JlptLevel;
+    mastered: number;
+    total: number;
+  } | null>(null);
+  // A level switch shows the bare label until that level's counts land.
+  const practice = practiceState?.level === level ? practiceState : null;
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const pool = await loadJlptGrammar(level);
+      const items = practiceItems(pool.items.flatMap((s) => s.questions));
+      const mastery = await masteryByItems(items.map((i) => i.id));
+      if (cancelled) return;
+      setPractice({
+        level,
+        mastered: items.filter((i) => isMastered(mastery.get(i.id))).length,
+        total: items.length,
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [level]);
 
   useEffect(() => {
     if (!pools) return;
@@ -123,6 +150,19 @@ export function LearnPage() {
         </div>
 
         <Panel title={`GRAMMAR ${level.toUpperCase()}`}>
+          <Link className="grammar-practice-link" to="/learn/grammar-practice">
+            <span>
+              <b>PRACTICE SESSION</b>
+              <small data-testid="grammar-practice-progress">
+                {practice
+                  ? `JLPT-style questions · ${practice.mastered} of ${practice.total} mastered`
+                  : "JLPT-style questions"}
+              </small>
+            </span>
+            <span className="grammar-practice-go" aria-hidden="true">
+              →
+            </span>
+          </Link>
           <ul className="lesson-list">
             {pools.grammar.map((l, i) => (
               <li key={l.id}>

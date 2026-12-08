@@ -329,6 +329,19 @@ Requirements:
 - Correct answers award XP via progress service.
 - The active lesson is persisted so users can resume.
 
+Grammar practice (owner decision 2026-12-08):
+
+- The grammar panel on Learn opens a practice session for the active level, drawn from that level's JLPT grammar question pool. The JLPT practice menu itself is unchanged.
+- A session is 10 questions, one at a time, with a progress bar. After each answer the app shows correct/wrong, the full answered sentence with audio, and the source explanation. Missed questions come back once at the end of the session; only first-try answers are scored.
+- Question shapes:
+  - Fill the blank: a sentence with one blank and four options.
+  - Build the sentence: for a ★ question whose full order is proven by its curated answered sentence (exactly one order rebuilds it, and the ★ piece equals the exam key), the learner arranges all four pieces by tap or keys 1–4.
+  - Which piece goes in ★: ★ questions without a provable order keep the exam format.
+  - Passage-bound and malformed questions are left out.
+- Sessions pick weakness first: missed questions, then unseen, then mastered ones. At most 3 ★ questions per session.
+- Progress per level: a question counts as mastered at 80% or better accuracy over its attempts (the same bar as drilled items). The Learn grammar panel and the practice screen show "mastered of total"; the summary shows first-try accuracy, mastered change, and XP (drill XP rules).
+- Attempts record with kind `grammar` under the JLPT question id. Grammar practice does not feed the SRS and does not change JLPT set progress.
+
 Current content scope (grammar lesson records):
 
 - N5: 72
