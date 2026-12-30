@@ -61,16 +61,33 @@ function teardown(signal) {
 }
 process.on("SIGINT", () => teardown("SIGINT"));
 process.on("SIGTERM", () => teardown("SIGTERM"));
+function closeAfterIdle(stream) {
+  let idle;
+  const cancel = () => clearTimeout(idle);
+  const arm = () => {
+    cancel();
+    if (stream.destroyed || stream.readableEnded || stream.isPaused()) return;
+    idle = setTimeout(() => {
+      if (stream.isPaused()) return;
+      if (stream.readableLength > 0) arm();
+      else stream.destroy();
+    }, 250).unref();
+  };
+
+  // An inherited descriptor may never reach EOF. Bound idle time, not time
+  // spent forwarding logs or waiting for a slow destination to drain.
+  stream.on("data", arm);
+  stream.on("resume", arm);
+  stream.on("pause", cancel);
+  stream.once("close", cancel);
+  arm();
+}
+
 child.on("exit", (code, signal) => {
   if (signal !== null) console.error(`serve-isolated: Vite terminated by ${signal}`);
   process.exitCode = code ?? 1;
-  // A descendant can inherit Vite's output pipes. Drain final logs, but don't
-  // wait for that other process to close its copies before returning the status.
-  const drain = setTimeout(() => {
-    child.stdout.destroy();
-    child.stderr.destroy();
-  }, 250).unref();
-  child.once("close", () => clearTimeout(drain));
+  closeAfterIdle(child.stdout);
+  closeAfterIdle(child.stderr);
 });
 
 console.log(

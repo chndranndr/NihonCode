@@ -7,7 +7,7 @@ import { expect, it } from "vitest";
 
 // Swap only Vite for a disposable child: the real launcher performs port
 // selection, spawns the child, installs signal handlers and reports its status.
-function runWithChild(source, inspectFixture) {
+function runWithChild(source, inspectFixture, wrapLauncher) {
   const dir = mkdtempSync(join(tmpdir(), "serve-isolated-"));
   try {
     const scripts = join(dir, "scripts");
@@ -17,7 +17,9 @@ function runWithChild(source, inspectFixture) {
     const cli = join(scripts, "serve-isolated.mjs");
     copyFileSync(new URL("../serve-isolated.mjs", import.meta.url), cli);
     writeFileSync(join(bin, "vite.js"), source);
-    const result = spawnSync(process.execPath, [cli, "--port", "0"], {
+    const args = wrapLauncher ? ["-e", wrapLauncher, cli] : [cli, "--port", "0"];
+    const result = spawnSync(process.execPath, args, {
+      cwd: dir,
       encoding: "utf8",
       timeout: 5000,
     });
@@ -76,3 +78,45 @@ it.skipIf(process.platform === "win32")("exits while a grandchild still holds th
   expect(result.status).toBe(1);
   expect(result.stderr).toContain("Vite terminated by SIGKILL");
 });
+
+it.skipIf(process.platform === "win32").each(["stdout", "stderr"])(
+  "does not discard %s when the reader is slow",
+  (output) => {
+    const size = 384 * 1024;
+    const result = runWithChild(
+      `const fs = require("node:fs");
+      const timeout = setTimeout(() => {
+        clearInterval(gate);
+        process.exitCode = 8;
+      }, 3000);
+      const gate = setInterval(() => {
+        if (!fs.existsSync("reader-paused")) return;
+        clearTimeout(timeout);
+        clearInterval(gate);
+        process.${output}.write("o".repeat(${size}));
+        process.exitCode = 23;
+      }, 10);`,
+      undefined,
+      `const { spawn } = require("node:child_process");
+      const fs = require("node:fs");
+      const launcher = spawn(process.execPath, [process.argv[1], "--port", "0"]);
+      launcher.stdout.once("data", () => {
+        launcher.${output}.pause();
+        fs.writeFileSync("reader-paused", "");
+        setTimeout(() => launcher.${output}.resume(), 800);
+      });
+      launcher.stdout.pipe(process.stdout);
+      launcher.stderr.pipe(process.stderr);
+      const timeout = setTimeout(() => launcher.kill("SIGTERM"), 4000);
+      launcher.once("close", (code) => {
+        clearTimeout(timeout);
+        process.exitCode = code ?? 1;
+      });`,
+    );
+    expect(result.status).toBe(23);
+    const forwarded =
+      output === "stdout" ? result.stdout.slice(result.stdout.indexOf("\n") + 1) : result.stderr;
+    expect(forwarded).toHaveLength(size);
+    expect(forwarded).not.toMatch(/[^o]/);
+  },
+);
