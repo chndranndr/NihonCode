@@ -15,9 +15,6 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const cleanPool = JSON.parse(readFileSync(join(repoRoot, "data/clean/vocabulary_n5.json"), "utf8"));
 const cleanIds = new Set(cleanPool.categories.flatMap((c) => c.entries.map((e) => e.id)));
 
-// Mirrors src/storage/vocab-migration.ts VOCAB_N5_REKEYS (the map is
-// TypeScript; this script re-reads it from source so they cannot drift
-// silently).
 const src = readFileSync(join(repoRoot, "src/storage/vocab-migration.ts"), "utf8");
 const block = src.slice(
   src.indexOf("VOCAB_N5_REKEYS"),

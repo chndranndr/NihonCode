@@ -34,8 +34,6 @@ export function isLatinRomaji(value: string): boolean {
   return LATIN_ROMAJI.test(value);
 }
 
-// ---------------------------------------------------------------- schemas ---
-
 const kanaEntrySchema = z.object({ id: z.string(), char: z.string(), romaji: z.string() });
 
 const kanaSchema = z.object({
@@ -111,8 +109,6 @@ const grammarFileSchema = z.object({
   lessons: z.array(z.unknown()),
   meta: z.unknown().nullish(),
 });
-
-// ------------------------------------------------------------------ gates ---
 
 export function validateKana(raw: unknown): GateResult<KanaItem> {
   const parsed = kanaSchema.safeParse(raw);

@@ -44,8 +44,6 @@ function human(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-// ---------- workspace cleanup ----------
-
 const cleanupTargets = [
   { path: "dist", regenerate: "npm run build" },
   { path: "test-results", regenerate: "npm run eval" },
@@ -69,8 +67,6 @@ for (const t of cleanupTargets) {
   }
   cleanup.push(entry);
 }
-
-// ---------- entropy control (report-only) ----------
 
 const findings = [];
 
@@ -158,8 +154,6 @@ findings.push({
       : "no TODO/FIXME/HACK markers in src/",
   remediation: todos.length > 0 ? "resolve or record each in docs/quality.md (gap ledger)" : null,
 });
-
-// ---------- report ----------
 
 console.log(`gc ${dryRun ? "(dry run — nothing written or deleted)" : ""}`);
 console.log("\nworkspace cleanup (generated artifacts only):");

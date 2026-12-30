@@ -53,7 +53,6 @@ export function createLogger(ns: string): Logger {
     ring.push(record);
     if (ring.length > RING_CAP) ring.shift();
     if (LEVEL_RANK[level] >= LEVEL_RANK[minLevel]) {
-      // Single-line JSON so console output is machine-parseable.
       console.log(JSON.stringify(record));
     }
   }
