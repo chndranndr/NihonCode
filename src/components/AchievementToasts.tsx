@@ -40,6 +40,9 @@ export function AchievementToasts() {
         );
         if (fresh.length === 0) return;
         for (const a of fresh) seenRef.current.add(a.id);
+        // Re-read prefs at save time and merge only seenAchievements: a
+        // concurrent awardXp (session finishing mid-poll) must not be
+        // clobbered by this whole-object write.
         const latest = loadPrefs();
         savePrefs({
           ...latest,
