@@ -1,6 +1,6 @@
 // check-rekeys: asserts VOCAB_N5_REKEYS against the final clean pool
-// (docs/decisions.md "N5 vocab re-key migration sequencing"). Run after
-// `npm run merge:findings && npm run build:clean`: every old id must be gone
+// (docs/decisions.md "N5 vocab re-key migration sequencing"). Check the
+// committed pool with `npm run check:rekeys`: every old id must be gone
 // from the clean N5 vocab pool, every new id must exist. A phantom pair
 // (target id that will never exist) would silently delete live progress in
 // the Phase 3 migration, so this check gates that landing.
@@ -45,7 +45,9 @@ for (const [oldId, newId] of pairs) {
 if (failures.length > 0) {
   console.error(`check-rekeys: ${failures.length} failure(s):`);
   for (const f of failures) console.error(`  ${f}`);
-  console.error("(expected pre-merge: run after merge-findings + build-clean)");
+  console.error(
+    "Compare the migration map with data/clean/vocabulary_n5.json, then rerun npm run check:rekeys.",
+  );
   process.exit(1);
 }
 console.log(`check-rekeys: OK (${pairs.length} pairs; old ids gone, new ids present)`);

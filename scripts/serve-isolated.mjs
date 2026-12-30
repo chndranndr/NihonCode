@@ -3,8 +3,8 @@
 // Concurrent agents (or several working copies) cannot share a fixed port.
 // This derives the first free port at or above the base (5173 dev, 4173
 // preview), starts Vite with --strictPort on it, and prints a machine-readable
-// JSON ready line. Teardown is deterministic: Ctrl+C (or killing the printed
-// pid) stops the server; nothing persists after exit.
+// JSON startup line. Send Ctrl+C or SIGTERM to the launcher for a clean
+// teardown. An independent signal terminating the child is a failure.
 //
 //   node scripts/serve-isolated.mjs            # dev server
 //   node scripts/serve-isolated.mjs --preview  # preview the production build
@@ -61,7 +61,10 @@ function teardown(signal) {
 }
 process.on("SIGINT", () => teardown("SIGINT"));
 process.on("SIGTERM", () => teardown("SIGTERM"));
-child.on("exit", (code) => process.exit(code ?? 0));
+child.on("exit", (code, signal) => {
+  if (signal !== null) console.error(`serve-isolated: Vite terminated by ${signal}`);
+  process.exitCode = code ?? 1;
+});
 
 console.log(
   JSON.stringify({
