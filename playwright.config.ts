@@ -1,12 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Smoke evaluation over the representative acceptance path that exists today:
- * the production bundle boots, the shell renders at desktop and mobile
- * viewports, and the structured startup signal is observable. Phase 1 tasks
- * 4-6 extend this suite to the drill -> persist -> review journey
- * (docs/quality.md tracks that gap).
- *
  * Isolation: the port comes from E2E_PORT (set by scripts/run-e2e.mjs from a
  * free-port derivation), so concurrent eval runs cannot collide; each test
  * gets a fresh browser context (own localStorage). reuseExistingServer is off:

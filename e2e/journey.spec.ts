@@ -273,7 +273,6 @@ const VOCAB_ROMAJI: Record<string, string> = Object.fromEntries(
 test("drill grades, XP persists across reload, and reviewed cards leave the new pool", async ({
   page,
 }) => {
-  // --- drill leg: 10 kana questions answered from the gojuon table ---
   await page.goto("/learn/drill/kana");
   await page.getByRole("button", { name: "10", exact: true }).click();
   await page.getByRole("button", { name: "START" }).click();
@@ -293,13 +292,11 @@ test("drill grades, XP persists across reload, and reviewed cards leave the new 
   await expect(page.getByTestId("summary")).toBeVisible();
   await expect(page.getByTestId("summary-score")).toHaveText("100%");
 
-  // --- persist leg: XP awarded and survives a reload ---
   await page.goto("/");
   await expect(page.getByTestId("xp-value")).toHaveText("70");
   await page.reload();
   await expect(page.getByTestId("xp-value")).toHaveText("70");
 
-  // --- review leg: new cards enter, then leave the new pool after review ---
   await page.goto("/learn/review");
   const before = await readQueue(page);
   expect(before.fresh).toBe(20);
@@ -322,7 +319,6 @@ test("drill grades, XP persists across reload, and reviewed cards leave the new 
   expect(after.fresh).toBe(0);
   expect(after.due).toBeLessThanOrEqual(before.fresh);
 
-  // --- progress leg: the review attempts above feed the kanji map ---
   await page.goto("/progress");
   await expect(page.getByTestId("progress")).toBeVisible();
   await expect(page.locator(".kanji-cell")).toHaveCount(80);
@@ -393,7 +389,6 @@ test("grammar lesson resume survives reload", async ({ page }) => {
   expect(speakerBox?.height).toBeGreaterThanOrEqual(44);
   if (viewport) await page.setViewportSize(viewport);
 
-  // Answer the first question so the lesson becomes in-progress at index 1.
   await page.locator(".quiz-choices button").first().click();
   await page.getByRole("button", { name: "NEXT" }).click();
   await expect(page.getByTestId("quiz")).toContainText("QUIZ 2/3");
@@ -415,7 +410,6 @@ test("theme choice persists across reload", async ({ page }) => {
   await expect(page.locator("html")).toHaveClass(/theme-light/);
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/theme-light/);
-  // restore dark default for other tests in the same context
   await page.goto("/config");
   await page.getByRole("button", { name: "DARK", exact: true }).click();
 });

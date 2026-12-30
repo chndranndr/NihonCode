@@ -38,6 +38,7 @@
         "package.json",
         "scripts/doctor.mjs",
         "scripts/gc.mjs",
+        "scripts/lib/serve-isolated.test.mjs",
         "scripts/run-e2e.mjs",
         "scripts/serve-isolated.mjs"
       ],

@@ -73,9 +73,6 @@ export interface SessionRow {
 export const DB_NAME = "nihoncode";
 export const DB_VERSION = 6;
 
-// VOCAB_N5_REKEYS lives in ./vocab-migration (the map and its version(4)
-// upgrade travel together; db.ts would otherwise import its own dependent).
-
 export class NihonDb extends Dexie {
   srsCards!: Table<SrsCardRow, string>;
   reviewLogs!: Table<ReviewLogRow, number>;
@@ -93,7 +90,6 @@ export class NihonDb extends Dexie {
       drillAttempts: "++id, itemId, kind, ts",
       grammarState: "id, status",
     });
-    // Additive migration: new table only; existing rows untouched.
     this.version(2).stores({
       sessions: "++id, kind, ts",
     });
@@ -108,7 +104,6 @@ export class NihonDb extends Dexie {
     this.version(4)
       .stores({})
       .upgrade((tx) => upgradeVocabN5Rekeys(tx));
-    // Additive migration: JLPT per-set progress table only.
     this.version(5).stores({
       jlptProgress: "id",
     });

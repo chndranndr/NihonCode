@@ -1,13 +1,6 @@
-/**
- * Accessibility smoke (task 8/9): main routes expose landmarks, labels, and
- * text-paired indicators. Runs at desktop and mobile viewports like every
- * other e2e. No new dependency: assertions over shipped roles and labels.
- */
-
 import { expect, test } from "@playwright/test";
 
 test("main routes expose landmarks and labeled controls", async ({ page }) => {
-  // Dashboard: primary navigation, status region, and level selector.
   await page.goto("/");
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
   await expect(page.getByRole("status").first()).toBeVisible();
@@ -28,8 +21,6 @@ test("main routes expose landmarks and labeled controls", async ({ page }) => {
   await expect(xpReadout.locator(".sr-only")).toHaveText("Experience points");
   await expect(page.getByTestId("dashboard").getByRole("status").first()).toContainText("JLPT N5");
 
-  // Drill setup: groups and buttons carry accessible names; the answer
-  // input is labeled; the pool matrix is a labeled toggle.
   await page.goto("/learn/drill/kana");
   await expect(page.getByLabel("answer")).toHaveCount(0);
   await expect(page.getByRole("group", { name: "question limit" })).toBeVisible();
@@ -60,7 +51,6 @@ test("main routes expose landmarks and labeled controls", async ({ page }) => {
   await grammarCategory.click();
   await expect(page).toHaveURL(/\/learn\/jlpt\/grammar$/);
 
-  // JLPT run: each question is a labeled radio group (fieldset + legend).
   await page.goto("/learn/jlpt/vocabulary/1");
   const question = page.getByRole("group", { name: "QUESTION 1", exact: true });
   await expect(question).toBeVisible();
@@ -68,18 +58,15 @@ test("main routes expose landmarks and labeled controls", async ({ page }) => {
   await question.locator(".option").first().click();
   await expect(choice).toBeChecked();
 
-  // Progress: the kanji map is a navigable grid with a labeled legend.
   await page.goto("/progress");
   await expect(page.getByRole("grid", { name: "kanji mastery map" })).toBeVisible();
   await expect(page.getByTestId("map-legend")).toBeVisible();
 
-  // Config: settings controls carry labels; backup import input is labeled.
   await page.goto("/config");
   await expect(page.getByLabel("DAILY NEW CARDS")).toBeVisible();
   await expect(page.getByLabel("Skip learning steps")).toHaveCSS("cursor", "pointer");
   await expect(page.getByLabel("import backup file")).toHaveCount(1);
 
-  // Stats page renders its labeled readouts.
   await page.goto("/stats");
   await expect(page.getByTestId("srs-stats")).toBeVisible();
 });

@@ -102,7 +102,6 @@ export function JlptRunPage() {
     if (confirmUnanswered) goFirstRef.current?.focus();
   }, [confirmUnanswered]);
 
-  // Check / retry: back to the top with the heading focused.
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;

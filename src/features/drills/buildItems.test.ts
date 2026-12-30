@@ -4,7 +4,7 @@ import { poolsFromLevelData, type Pools } from "../../components/pools";
 import type { SessionItem } from "../../components/DrillSession";
 import { grade } from "../../domain/grading";
 import { MEANING_CHOICE_COUNT } from "../../domain/meaningChoices";
-import { DEFAULT_OPTIONS, buildItems, type DrillOptions } from "./DrillPage";
+import { DEFAULT_OPTIONS, buildItems, vocabMeaningItems, type DrillOptions } from "./DrillPage";
 
 // The answer cue is the only in-session statement of what to type, and the
 // grader does not transliterate. So every cue must describe exactly the
@@ -124,6 +124,26 @@ describe("vocab items that share a prompt accept the same readings", () => {
 });
 
 describe("vocab meaning items", () => {
+  it("draws only the chosen targets, without narrowing their distractor pool", () => {
+    const vocab = pools.vocab;
+    const before = vocab.map((v) => v.id);
+    function draw(limit: number | "all", seed: number) {
+      const random = () => {
+        seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+        return seed / 2 ** 32;
+      };
+      return vocabMeaningItems(vocab, random, limit);
+    }
+    const ten = draw(10, 17);
+    expect(new Set(ten.map((v) => v.id)).size).toBe(10);
+    expect(ten).toEqual(draw(10, 17));
+    expect(ten).not.toEqual(draw(10, 18));
+    const [one] = draw(1, 17);
+    assertCueMatches(one); // four choices even when only one target is requested
+    expect(draw("all", 17)).toHaveLength(vocab.length);
+    expect(vocab.map((v) => v.id)).toEqual(before);
+  });
+
   it.each(["n5", "n4", "n3", "n2", "n1"] as const)(
     "%s: four distinct choices, one correct, ids separate from reading",
     async (level) => {
