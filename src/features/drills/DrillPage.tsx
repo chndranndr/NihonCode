@@ -68,10 +68,10 @@ function modeName(mode: string): string {
   return MODE_TITLES[mode] ?? mode;
 }
 
-function shuffle<T>(items: T[]): T[] {
+function shuffle<T>(items: T[], random = Math.random): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
@@ -174,8 +174,11 @@ export function vocabItems(vocab: VocabItem[]): SessionItem[] {
 export function vocabMeaningItems(
   vocab: VocabItem[],
   random: () => number = Math.random,
+  limit: number | "all" = "all",
 ): SessionItem[] {
-  return vocab.map((v) => ({
+  // Draw targets first; distractors still come from the entire eligible pool.
+  const targets = limit === "all" ? vocab : shuffle(vocab, random).slice(0, limit);
+  return targets.map((v) => ({
     id: `${v.id}:meaning`,
     prompt: v.kanji,
     ...(v.kana !== v.kanji ? { subprompt: v.kana } : {}),
@@ -348,11 +351,12 @@ export function DrillPage() {
     return mode === "conjugation" && n5Vocab ? { ...pools, vocab: n5Vocab } : pools;
   }, [mode, pools, n5Vocab]);
 
+  const meaningDrill = mode === "vocab" && options.vocabAsk === "meaning";
   const all = useMemo(
-    () => (effectivePools ? buildItems(mode, effectivePools, options) : []),
-    [mode, effectivePools, options],
+    () => (effectivePools && !meaningDrill ? buildItems(mode, effectivePools, options) : []),
+    [mode, effectivePools, options, meaningDrill],
   );
-  const selectable = all;
+  const eligibleCount = meaningDrill ? (effectivePools?.vocab.length ?? 0) : all.length;
   // The setup matrix reads in study order (gojūon / kanji-map / pool order;
   // conjugation is built in pool order already). Sessions still shuffle.
   // Numbers and dates are generated per start, so the setup shows the
@@ -387,12 +391,12 @@ export function DrillPage() {
     // conjugation word×form draw reslices the same way, and meaning items
     // redraw their distractors.
     if (!effectivePools) return;
-    const regenerate =
-      mode === "numbers" ||
-      mode === "dates" ||
-      mode === "conjugation" ||
-      (mode === "vocab" && options.vocabAsk === "meaning");
-    const pool = regenerate ? buildItems(mode, effectivePools, options) : selectable;
+    if (meaningDrill) {
+      begin(vocabMeaningItems(effectivePools.vocab, Math.random, limit));
+      return;
+    }
+    const regenerate = mode === "numbers" || mode === "dates" || mode === "conjugation";
+    const pool = regenerate ? buildItems(mode, effectivePools, options) : all;
     const picked = limit === "all" ? pool : pool.slice(0, limit);
     begin(picked);
   }
@@ -527,7 +531,7 @@ export function DrillPage() {
     );
   }
 
-  const sessionCount = Math.min(limit === "all" ? selectable.length : limit, selectable.length);
+  const sessionCount = Math.min(limit === "all" ? eligibleCount : limit, eligibleCount);
 
   return (
     <div className="setup" data-testid="drill-setup">
@@ -812,15 +816,10 @@ export function DrillPage() {
       <div className="start-dock">
         <div>
           <p>
-            {countOf(sessionCount, "question")} · from {countOf(selectable.length, "eligible item")}
+            {countOf(sessionCount, "question")} · from {countOf(eligibleCount, "eligible item")}
           </p>
         </div>
-        <button
-          type="button"
-          className="primary"
-          onClick={start}
-          disabled={selectable.length === 0}
-        >
+        <button type="button" className="primary" onClick={start} disabled={eligibleCount === 0}>
           START
         </button>
       </div>
