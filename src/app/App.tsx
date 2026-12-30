@@ -43,7 +43,6 @@ const ConfigPage = lazy(() => routeImports.config().then((m) => ({ default: m.Co
 const SrsStatsPage = lazy(() => routeImports.stats().then((m) => ({ default: m.SrsStatsPage })));
 
 let warmed = false;
-/** Prefetch every secondary route chunk once, after first paint, when idle. */
 function warmRoutes(): void {
   if (warmed || typeof window === "undefined") return;
   warmed = true;

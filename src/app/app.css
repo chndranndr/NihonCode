@@ -265,8 +265,6 @@ p + p {
   border: 0;
 }
 
-/* shell: fixed rail + offset workspace */
-
 .rail {
   position: fixed;
   inset: 0 auto 0 0;
@@ -411,8 +409,6 @@ p + p {
   color: var(--on-accent);
 }
 
-/* panels */
-
 .panel {
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -510,8 +506,6 @@ p + p {
   margin-top: 10px;
 }
 
-/* home */
-
 .grid-home {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
@@ -578,8 +572,6 @@ p + p {
 .blue {
   color: var(--blue);
 }
-
-/* activity calendars */
 
 .activity-caption {
   display: flex;
@@ -748,8 +740,6 @@ p + p {
   color: var(--dim);
 }
 
-/* activity quadrant */
-
 .quadrant-layout {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -823,8 +813,6 @@ p + p {
   font-size: 13px;
   line-height: 1.55;
 }
-
-/* practice entries */
 
 .practice-list {
   display: grid;
@@ -935,8 +923,6 @@ p + p {
   color: var(--on-accent);
 }
 
-/* kanji/vocab/conjugation pool matrix (practice setup): the selected cell carries the inspector */
-
 /* Setup ends on START; the pool opens on demand. The summary names what is
    inside (Browse 117 items) so the count is said once, here. */
 .pool-matrix > summary {
@@ -1036,8 +1022,6 @@ p + p {
   border-color: var(--accent);
   color: var(--accent);
 }
-
-/* reading reference (numbers/dates setup): blocks, irregulars, example */
 
 /* Reference grids are short: the inspector sits above at full width so
    nine-column rows and calendar weeks keep their readings on one line. */
@@ -1153,8 +1137,6 @@ p + p {
   min-width: 96px;
 }
 
-/* kana pool matrix (practice setup): kanji-map cells with a romaji line */
-
 .kana-group + .kana-group {
   margin-top: 16px;
 }
@@ -1237,8 +1219,6 @@ p + p {
   margin: 0;
 }
 
-/* learn */
-
 .learn-layout {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1307,8 +1287,6 @@ p + p {
   font-size: 12px;
   width: 25px;
 }
-
-/* segmented + toolbar + fields */
 
 .segmented {
   display: flex;
@@ -1404,8 +1382,6 @@ p + p {
   align-items: center;
   gap: 8px;
 }
-
-/* setup matrix table */
 
 .table-head {
   display: flex;
@@ -1528,8 +1504,6 @@ tbody tr:hover {
   color: var(--ink);
   padding: 0.25rem 0.5rem;
 }
-
-/* practice session */
 
 .session {
   max-width: 850px;
@@ -1683,8 +1657,6 @@ tbody tr:hover {
   font-size: 12px;
   color: var(--dim);
 }
-
-/* grammar practice (JLPT grammar pool) */
 
 .grammar-practice-link {
   display: flex;
@@ -1971,8 +1943,6 @@ tbody tr:hover {
   text-transform: none;
 }
 
-/* results */
-
 .result-head {
   border-bottom: 1px solid var(--line);
   padding: 30px 0;
@@ -2047,8 +2017,6 @@ tbody tr:hover {
 .row-verdict.miss {
   color: var(--red);
 }
-
-/* grammar */
 
 .grammar-layout {
   display: grid;
@@ -2156,8 +2124,6 @@ tbody tr:hover {
   color: var(--red);
 }
 
-/* settings */
-
 .settings {
   max-width: 920px;
 }
@@ -2209,8 +2175,6 @@ tbody tr:hover {
   font-size: 12px;
   margin-top: 22px;
 }
-
-/* progress */
 
 .progress-layout {
   display: grid;
@@ -2328,8 +2292,6 @@ tbody tr:hover {
 .achievement-ticker .locked {
   color: var(--ink-dim);
 }
-
-/* JLPT */
 
 .jlpt-categories {
   display: grid;
@@ -2518,8 +2480,6 @@ tbody tr:hover {
   color: var(--red);
 }
 
-/* whole-set JLPT mode (2026-11-21): one page per set */
-
 .jlpt-whole {
   max-width: 850px;
   margin: 0 auto;
@@ -2573,8 +2533,6 @@ tbody tr:hover {
   border-top: 1px solid var(--line);
 }
 
-/* about */
-
 .about-readout {
   display: flex;
   flex-direction: column;
@@ -2619,8 +2577,6 @@ tbody tr:hover {
   color: var(--accent-orange);
 }
 
-/* toasts */
-
 /* Bottom-right, clear of page heads and result stats, which sit at the top. */
 .toast-stack {
   position: fixed;
@@ -2639,8 +2595,6 @@ tbody tr:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
-
-/* browser surfaces */
 
 ::selection {
   background: var(--accent);
@@ -2668,8 +2622,6 @@ input {
 ::-webkit-scrollbar-track {
   background: var(--ground);
 }
-
-/* responsive */
 
 @media (min-width: 1500px) {
   .app-content {

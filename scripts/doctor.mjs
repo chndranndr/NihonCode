@@ -52,8 +52,6 @@ function runStep(step, cmd, cmdArgs) {
   return false;
 }
 
-// ---------- 1. manifest validation ----------
-
 const INSPECTIONS = new Set([
   "inspect: project has no interactive surface",
   "inspect: adapter exposes the critical surface",
@@ -172,7 +170,6 @@ function validateManifest() {
     errors.push("managed_artifacts must be a sorted array of repository-relative paths");
   }
 
-  // Artifacts claimed by the manifest must exist on disk.
   const missing = [];
   for (const a of managed) if (!existsSync(join(repoRoot, a))) missing.push(a);
   for (const cap of Object.values(manifest.capabilities ?? {})) {
@@ -191,8 +188,6 @@ function validateManifest() {
 
 const manifest = validateManifest();
 
-// ---------- 2-5. executable checks ----------
-
 if (manifest) {
   const npm = process.platform === "win32" ? "npm.cmd" : "npm";
   runStep("check", npm, ["run", "check"]);
@@ -209,8 +204,6 @@ if (manifest) {
     );
   }
 }
-
-// ---------- report ----------
 
 const failed = results.filter((r) => r.status === "fail").length;
 const blocked = results.filter((r) => r.status === "blocked").length;

@@ -26,19 +26,15 @@ export interface LevelState {
 
 const LevelContext = createContext<LevelState | null>(null);
 
-/** The stored level if it is enabled, else the first enabled level. */
 function initialLevel(): JlptLevel {
   const stored = loadPrefs().level;
   return ENABLED_LEVELS.includes(stored) ? stored : ENABLED_LEVELS[0];
 }
 
-// Loaded once per level per session; revisits after a switch are instant.
 const dataCache = new Map<JlptLevel, LevelData>();
 
 export function LevelProvider({ children }: { children: ReactNode }) {
   const [level, setLevelState] = useState<JlptLevel>(initialLevel);
-  // Bumped when a load lands so consumers re-read the module-level cache;
-  // already-cached levels need no state write at all.
   const [, force] = useState(0);
 
   useEffect(() => {
