@@ -64,6 +64,13 @@ process.on("SIGTERM", () => teardown("SIGTERM"));
 child.on("exit", (code, signal) => {
   if (signal !== null) console.error(`serve-isolated: Vite terminated by ${signal}`);
   process.exitCode = code ?? 1;
+  // A descendant can inherit Vite's output pipes. Drain final logs, but don't
+  // wait for that other process to close its copies before returning the status.
+  const drain = setTimeout(() => {
+    child.stdout.destroy();
+    child.stderr.destroy();
+  }, 250).unref();
+  child.once("close", () => clearTimeout(drain));
 });
 
 console.log(

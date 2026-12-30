@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 
 // Swap only Vite for a disposable child: the real launcher performs port
 // selection, spawns the child, installs signal handlers and reports its status.
-function runWithChild(source) {
+function runWithChild(source, inspectFixture) {
   const dir = mkdtempSync(join(tmpdir(), "serve-isolated-"));
   try {
     const scripts = join(dir, "scripts");
@@ -23,7 +23,8 @@ function runWithChild(source) {
     });
     if (result.error) throw result.error;
     expect(result.signal).toBeNull();
-    expect(JSON.parse(result.stdout.trim()).event).toBe("server-starting");
+    expect(JSON.parse(result.stdout.split("\n", 1)[0]).event).toBe("server-starting");
+    inspectFixture?.(dir);
     return result;
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -31,7 +32,12 @@ function runWithChild(source) {
 }
 
 it.each([0, 7])("preserves child exit code %i", (code) => {
-  expect(runWithChild(`process.exit(${code})`).status).toBe(code);
+  const result = runWithChild(`process.stdout.write("o".repeat(128 * 1024));
+    process.stderr.write("e".repeat(128 * 1024));
+    process.exitCode = ${code};`);
+  expect(result.status).toBe(code);
+  expect(result.stdout.slice(result.stdout.indexOf("\n") + 1)).toBe("o".repeat(128 * 1024));
+  expect(result.stderr).toBe("e".repeat(128 * 1024));
 });
 
 it.skipIf(process.platform === "win32")("reports an unexpected SIGKILL as failure", () => {
@@ -48,3 +54,25 @@ it.skipIf(process.platform === "win32").each(["SIGINT", "SIGTERM"])(
     expect(result.status).toBe(0);
   },
 );
+
+it.skipIf(process.platform === "win32")("exits while a grandchild still holds the pipes", () => {
+  const holder = `
+    const fs = require("node:fs");
+    fs.writeFileSync("holding-pipes", "");
+    fs.watch("holding-pipes", () => process.exit(0));
+    setTimeout(() => {
+      fs.rmSync("holding-pipes", { force: true });
+      process.exit(0);
+    }, 3000);
+    process.kill(process.ppid, "SIGKILL");
+  `;
+  const result = runWithChild(
+    `require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(holder)}], {
+      stdio: "inherit",
+    });`,
+    // Checked after the actual launcher exited, before fixture cleanup releases the holder.
+    (dir) => expect(existsSync(join(dir, "holding-pipes"))).toBe(true),
+  );
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("Vite terminated by SIGKILL");
+});
